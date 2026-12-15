@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthTech Global (HTG) — Secure Programming Live Demo (Group SPARK)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --safe: #15803d;
+      --safe-bg: #f0fdf4;
+      --code-bg: #0f172a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: #0f294a; color: #fff; padding: 16px 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; color: #cbd5e1; }
+    .mode-box {
+      display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.12);
+      padding: 8px 14px; border-radius: 8px;
+    }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 0.8rem;
+    }
+    .badge.vuln { background: #fee2e2; color: #991b1b; }
+    .badge.sec { background: #dcfce7; color: #166534; }
+    button {
+      cursor: pointer; border: none; border-radius: 6px; padding: 8px 14px;
+      font-weight: 600; font-size: 0.88rem; transition: 0.15s;
+    }
+    .btn-toggle { background: #3b82f6; color: #fff; }
+    .btn-toggle:hover { background: #2563eb; }
+    .btn-attack { background: var(--danger); color: #fff; }
+    .btn-attack:hover { background: #b91c1c; }
+    .btn-normal { background: #e2e8f0; color: #0f172a; }
+    .btn-normal:hover { background: #cbd5e1; }
+    .container { max-width: 1120px; margin: 20px auto; padding: 0 16px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 6px; font-size: 0.85rem;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.05rem; color: #0f294a; }
+    .meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.9rem;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .output {
+      margin-top: 12px; padding: 12px; border-radius: 8px; font-family: Consolas, monospace;
+      font-size: 0.83rem; white-space: pre-wrap; word-break: break-word; border: 1px solid var(--border);
+      background: #f8fafc; min-height: 110px;
+    }
+    .output.danger { background: var(--danger-bg); border-color: #fca5a5; color: #7f1d1d; }
+    .output.safe { background: var(--safe-bg); border-color: #86efac; color: #14532d; }
+    pre.code {
+      background: var(--code-bg); color: #e2e8f0; padding: 12px; border-radius: 8px;
+      font-size: 0.8rem; overflow-x: auto; line-height: 1.45; margin: 8px 0 0;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    footer { text-align: center; padding: 20px; font-size: 0.82rem; color: var(--muted); }
+    footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>HealthTech Global (HTG) — Telehealth Security Sandbox</h1>
+      <p>TTTN3133 Secure Programming | Group SPARK (A214088, A207541, A207542) | Lecturer: Ms Noridayu Adnan (Ms Ayu)</p>
+    </div>
+    <div class="mode-box">
+      <span>Current Environment:</span>
+      <span id="modeBadge" class="badge vuln">VULNERABLE MODE</span>
+      <button class="btn-toggle" onclick="toggleMode()">Switch Mode</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab(0)">Flaw 1: BOLA / IDOR</button>
+      <button class="tab" onclick="showTab(1)">Flaw 2: SQL Injection</button>
+      <button class="tab" onclick="showTab(2)">Flaw 3: Stored XSS</button>
+      <button class="tab" onclick="showTab(3)">Flaw 4: File Upload & Path Traversal</button>
+      <button class="tab" onclick="showTab(4)">Flaw 5: Stack Trace & Secrets</button>
+      <button class="tab" onclick="showTab(5)">Flaw 6: Unauth API & CORS</button>
+    </div>
+
+    <!-- FLAW 1 -->
+    <div class="panel active" id="panel-0">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 1: Broken Object Level Authorization (BOLA / IDOR)</h2>
+          <div class="meta">CWE-639 | OWASP API1:2023 | Logged in as: <b>Patient #1002 (Ali Bin Ahmad)</b></div>
+          <label>Target Patient ID (GET /api/v1/patients/{id}/profile)</label>
+          <input id="f1-id" value="1003" />
+          <div class="btn-row">
+            <button class="btn-normal" onclick="runFlaw1('1002')">Fetch Own Profile (1002)</button>
+            <button class="btn-attack" onclick="runFlaw1()">Exploit IDOR (Fetch 1003)</button>
+          </div>
+          <div id="out-1" class="output">Click a button above to test /api/v1/patients/{id}/profile...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (routes/patients.js)</h2>
+          <div class="meta">Fix: Check <code>req.user.id === requestedId</code> before querying DB</div>
+          <pre class="code" id="code-1"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAW 2 -->
+    <div class="panel" id="panel-1">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 2: Dynamic SQL Injection (SQLi)</h2>
+          <div class="meta">CWE-89 | OWASP A03:2021 | Endpoint: <code>GET /api/v1/clinical/search?term=</code></div>
+          <label>Search Clinical Notes</label>
+          <input id="f2-term" value="' OR '1'='1' UNION SELECT id, email, password_hash FROM users -- " />
+          <div class="btn-row">
+            <button class="btn-normal" onclick="runFlaw2('Diabetes')">Normal Search ("Diabetes")</button>
+            <button class="btn-attack" onclick="runFlaw2()">Run SQLi Payload</button>
+          </div>
+          <div id="out-2" class="output">Click a button above to test /api/v1/clinical/search...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (routes/clinical.js)</h2>
+          <div class="meta">Fix: Parameterized Prepared Statement (<code>$1, $2</code>) + Input Regex</div>
+          <pre class="code" id="code-2"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAW 3 -->
+    <div class="panel" id="panel-2">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 3: Stored Cross-Site Scripting (Stored XSS)</h2>
+          <div class="meta">CWE-79 | OWASP A03:2021 | Endpoint: <code>POST /api/v1/prescriptions/notes</code></div>
+          <label>Prescription Note Input</label>
+          <textarea id="f3-note" rows="2">Take 1 tablet daily. &lt;img src=x onerror="alert('XSS! Cookie stolen: '+document.cookie)"&gt;</textarea>
+          <div class="btn-row">
+            <button class="btn-normal" onclick="runFlaw3('Take 1 tablet after meal.')">Save Normal Note</button>
+            <button class="btn-attack" onclick="runFlaw3()">Inject Stored XSS Payload</button>
+          </div>
+          <label>Rendered Patient View Box:</label>
+          <div id="rx-preview" style="padding:8px;border:1px dashed #94a3b8;border-radius:6px;background:#fff;">(Empty)</div>
+          <div id="out-3" class="output">Click a button above to save & render prescription note...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (routes/prescriptions.js)</h2>
+          <div class="meta">Fix: HTML Tag Stripping / Escaping + <code>textContent</code> + <code>HttpOnly</code> Cookie</div>
+          <pre class="code" id="code-3"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAW 4 -->
+    <div class="panel" id="panel-3">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 4: Unrestricted File Upload & Path Traversal</h2>
+          <div class="meta">CWE-434 & CWE-22 | Endpoint: <code>POST /api/v1/lab-reports/upload</code></div>
+          <label>Uploaded Filename</label>
+          <input id="f4-name" value="../../public/shell.php" />
+          <label>File Header Content</label>
+          <input id="f4-head" value="&lt;?php system($_GET['cmd']); ?&gt;" />
+          <div class="btn-row">
+            <button class="btn-normal" onclick="runFlaw4('blood_test.pdf', '%PDF-1.7 Lab Report')">Upload Valid PDF</button>
+            <button class="btn-attack" onclick="runFlaw4()">Upload Web Shell (RCE)</button>
+          </div>
+          <div id="out-4" class="output">Click a button above to simulate file upload...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (routes/labReports.js)</h2>
+          <div class="meta">Fix: Check <code>.pdf</code> & <code>%PDF-</code> signature + UUID filename + Private folder</div>
+          <pre class="code" id="code-4"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAW 5 -->
+    <div class="panel" id="panel-4">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 5: Stack Trace Leaks & Hardcoded Secrets</h2>
+          <div class="meta">CWE-209 & CWE-798 | Files: <code>config/db.js</code> & <code>app.js</code></div>
+          <label>Simulated Request Trigger</label>
+          <input id="f5-input" value="GET /api/v1/patients/abc_invalid/profile" readonly />
+          <div class="btn-row">
+            <button class="btn-attack" onclick="runFlaw5()">Trigger Server Error (HTTP 500)</button>
+          </div>
+          <div id="out-5" class="output">Click the button above to inspect error response & DB config...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (config/db.js & app.js)</h2>
+          <div class="meta">Fix: Load <code>process.env.DATABASE_URL</code> & return generic error ID</div>
+          <pre class="code" id="code-5"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLAW 6 -->
+    <div class="panel" id="panel-5">
+      <div class="grid">
+        <div class="card">
+          <h2>Flaw 6: Unauthenticated API & Broken CORS</h2>
+          <div class="meta">CWE-306 & CWE-942 | Endpoint: <code>POST /api/v1/external/pharmacy</code></div>
+          <label>Request Origin Header</label>
+          <input id="f6-origin" value="https://malicious-site.example" />
+          <label>Authorization Header</label>
+          <input id="f6-auth" value="(Missing / No JWT Token)" />
+          <div class="btn-row">
+            <button class="btn-normal" onclick="runFlaw6('https://portal.healthtechglobal.com', 'Bearer valid_doctor_jwt')">Legitimate Portal Request</button>
+            <button class="btn-attack" onclick="runFlaw6()">Cross-Origin Unauth Order</button>
+          </div>
+          <div id="out-6" class="output">Click a button above to test external pharmacy API...</div>
+        </div>
+        <div class="card">
+          <h2>Code Comparison (routes/pharmacy.js)</h2>
+          <div class="meta">Fix: Strict CORS Origin Allowlist + <code>authenticateToken</code> Middleware</div>
+          <pre class="code" id="code-6"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    GitHub Repository: <a href="https://github.com/a214088/htg-telehealth-secure-overhaul" target="_blank">https://github.com/a214088/htg-telehealth-secure-overhaul</a>
+  </footer>
+
+  <script>
+    let isSecure = false;
+    document.cookie = "htg_session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.patient1002; path=/";
+
+    const snippets = {
+      1: {
+        vuln: `// VULNERABLE: No ownership check
+app.get('/api/v1/patients/:id/profile', auth, async (req, res) => {
+  const q = 'SELECT * FROM patients WHERE id = $1';
+  const data = await db.query(q, [req.params.id]);
+  res.json(data.rows[0]);
+});`,
+        sec: `// SECURE: Verify logged-in user owns the record
+app.get('/api/v1/patients/:id/profile', auth, async (req, res) => {
+  const targetId = parseInt(req.params.id, 10);
+  if (req.user.role === 'patient' && req.user.id !== targetId) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
+  const data = await db.query('SELECT * FROM patients WHERE id = $1', [targetId]);
+  res.json(data.rows[0]);
+});`
+      },
+      2: {
+        vuln: `// VULNERABLE: String concatenation in SQL
+const sql = "SELECT * FROM clinical_records WHERE notes ILIKE '%" + req.query.term + "%'";
+const result = await db.query(sql);`,
+        sec: `// SECURE: Parameterized prepared statement
+const term = req.query.term.trim();
+if (!/^[a-zA-Z0-9\s-]+$/.test(term)) return res.status(400).json({ error: 'Invalid input' });
+const sql = 'SELECT * FROM clinical_records WHERE doctor_id = $1 AND notes ILIKE $2';
+const result = await db.query(sql, [req.user.id, '%' + term + '%']);`
+      },
+      3: {
+        vuln: `// VULNERABLE: Raw storage & innerHTML
+await db.query('UPDATE prescriptions SET notes = $1', [req.body.note]);
+// Frontend:
+document.getElementById('rx-preview').innerHTML = data.note;`,
+        sec: `// SECURE: Strip HTML tags + textContent + HttpOnly cookie
+const cleanNote = req.body.note.replace(/<[^>]*>/g, '');
+await db.query('UPDATE prescriptions SET notes = $1', [cleanNote]);
+// Frontend:
+document.getElementById('rx-preview').textContent = data.note;`
+      },
+      4: {
+        vuln: `// VULNERABLE: Trusts originalname & saves in public/
+const dest = path.join(__dirname, '../public/uploads', req.file.originalname);
+fs.writeFileSync(dest, req.file.buffer);`,
+        sec: `// SECURE: Check PDF signature + UUID name + private folder
+if (!req.file.buffer.slice(0, 5).equals(Buffer.from('%PDF-'))) {
+  return res.status(400).json({ error: 'Only valid PDF files allowed' });
+}
+const safeName = crypto.randomUUID() + '.pdf';
+fs.writeFileSync(path.join('/var/private_vault', safeName), req.file.buffer);`
+      },
+      5: {
+        vuln: `// VULNERABLE: Hardcoded password & full stack trace
+const pool = new Pool({ connectionString: 'postgres://admin:Pass123@10.0.4.12/htg' });
+app.use((err, req, res, next) => res.status(500).json({ stack: err.stack }));`,
+        sec: `// SECURE: Environment variable + safe generic error
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
+});`
+      },
+      6: {
+        vuln: `// VULNERABLE: Wildcard CORS & no JWT check
+res.header('Access-Control-Allow-Origin', '*');
+app.post('/api/v1/external/pharmacy', (req, res) => createOrder(req.body));`,
+        sec: `// SECURE: Strict origin allowlist + JWT authentication
+app.use(cors({ origin: 'https://portal.healthtechglobal.com' }));
+app.post('/api/v1/external/pharmacy', authenticateToken, (req, res) => createOrder(req.body));`
+      }
+    };
+
+    function renderCode() {
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById('code-' + i).textContent = isSecure ? snippets[i].sec : snippets[i].vuln;
+      }
+    }
+
+    function toggleMode() {
+      isSecure = !isSecure;
+      const badge = document.getElementById('modeBadge');
+      badge.textContent = isSecure ? 'SECURE MODE' : 'VULNERABLE MODE';
+      badge.className = 'badge ' + (isSecure ? 'sec' : 'vuln');
+      renderCode();
+    }
+
+    function showTab(idx) {
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+      document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+    }
+
+    function setOut(id, text, type) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'output ' + type;
+    }
+
+    function runFlaw1(overrideId) {
+      const id = overrideId || document.getElementById('f1-id').value.trim();
+      if (!isSecure) {
+        setOut('out-1',
+          `HTTP 200 OK (DATA BREACH!)
+{
+  "patient_id": "${id}",
+  "name": "${id === '1002' ? 'Ali Bin Ahmad' : 'Siti Nurhaliza (VICTIM)'}",
+  "ic_number": "${id === '1002' ? '020514-10-XXXX' : '990821-14-XXXX'}",
+  "diagnosis": "${id === '1002' ? 'Mild Asthma' : 'Stage 2 Hypertension & Diabetes'}"
+}`,
+          id === '1002' ? 'safe' : 'danger');
+      } else {
+        if (id !== '1002') {
+          setOut('out-1', `HTTP 403 Forbidden (BLOCKED BY RBAC)
+{
+  "error": "Access denied: Patient #1002 cannot view Patient #${id}."
+}`, 'safe');
+        } else {
+          setOut('out-1', `HTTP 200 OK (AUTHORIZED)
+{
+  "patient_id": "1002",
+  "name": "Ali Bin Ahmad",
+  "diagnosis": "Mild Asthma"
+}`, 'safe');
+        }
+      }
+    }
+
+    function runFlaw2(overrideTerm) {
+      const term = overrideTerm || document.getElementById('f2-term').value;
+      if (!isSecure) {
+        const isAttack = term.includes("'") || term.toUpperCase().includes("UNION");
+        setOut('out-2', isAttack
+          ? `HTTP 200 OK (SQL INJECTION SUCCEEDED!)
+Executed: SELECT * FROM clinical_records WHERE notes ILIKE '%${term}%'
+Dumped Users Table:
+- admin@htg.com : $2b$10$92IXUNpkjO0rOQ5byMi.Ye...
+- dr.aisyah@htg.com : $2b$10$TKh8H1.PfQx37YgCzwiKb...`
+          : `HTTP 200 OK
+Found 1 matching clinical record for "${term}".`,
+          isAttack ? 'danger' : 'safe');
+      } else {
+        const valid = /^[a-zA-Z0-9\s-]+$/.test(term.trim());
+        setOut('out-2', valid
+          ? `HTTP 200 OK (PARAMETERIZED QUERY $1, $2)
+Safely bound parameter: "%${term.trim()}%"
+Found 1 matching clinical record.`
+          : `HTTP 400 Bad Request (SQLi BLOCKED)
+{
+  "error": "Invalid search characters detected. Parameterized query prevented injection."
+}`,
+          'safe');
+      }
+    }
+
+    function runFlaw3(overrideNote) {
+      const note = overrideNote || document.getElementById('f3-note').value;
+      const box = document.getElementById('rx-preview');
+      if (!isSecure) {
+        const hasScript = /<[^>]+>/.test(note);
+        box.textContent = note + (hasScript ? " [Simulated XSS Triggered: document.cookie leaked!]" : "");
+        setOut('out-3', hasScript
+          ? `HTTP 201 Created (STORED XSS EXECUTED!)
+Raw HTML saved to DB & rendered via innerHTML.
+Stolen Cookie: ${document.cookie}`
+          : `HTTP 201 Created
+Saved note: ${note}`,
+          hasScript ? 'danger' : 'safe');
+      } else {
+        const clean = note.replace(/<[^>]*>/g, '');
+        box.textContent = clean;
+        setOut('out-3', `HTTP 201 Created (XSS SANITIZED & BLOCKED)
+HTML tags stripped server-side & rendered safely via textContent:
+"${clean}"
+Session cookie protected with HttpOnly flag.`, 'safe');
+      }
+    }
+
+    function runFlaw4(overrideName, overrideHead) {
+      const fname = overrideName || document.getElementById('f4-name').value;
+      const head = overrideHead || document.getElementById('f4-head').value;
+      if (!isSecure) {
+        const isShell = fname.includes('..') || !fname.endsWith('.pdf');
+        setOut('out-4', isShell
+          ? `HTTP 200 OK (RCE WEB SHELL UPLOADED!)
+Saved directly to: /var/www/public/shell.php
+Attacker can now run OS commands via GET /shell.php?cmd=id`
+          : `HTTP 200 OK
+Saved to /public/uploads/${fname}`,
+          isShell ? 'danger' : 'safe');
+      } else {
+        const validPdf = fname.toLowerCase().endsWith('.pdf') && head.startsWith('%PDF-');
+        setOut('out-4', validPdf
+          ? `HTTP 201 Created (SAFE UPLOAD)
+Verified %PDF- magic bytes.
+Renamed to UUID: 8f14e45f-ceea-467a-9c11-2b4d9a1e0012.pdf
+Stored in non-public vault: /var/htg_private_vault/`
+          : `HTTP 415 Unsupported Media Type (UPLOAD BLOCKED)
+{
+  "error": "Rejected: File must be a genuine PDF (%PDF- header) without path traversal."
+}`,
+          'safe');
+      }
+    }
+
+    function runFlaw5() {
+      if (!isSecure) {
+        setOut('out-5',
+          `HTTP 500 Internal Server Error (INFO & SECRET LEAK!)
+{
+  "error": "invalid input syntax for type integer: \"abc_invalid\"",
+  "stack": "Error at Connection.parseE (/app/node_modules/pg/lib/connection.js:614:13)",
+  "leaked_config_db": "postgres://htg_admin:Pr0d_P@ss_2026!@10.0.4.12:5432/htg_ehr"
+}`,
+          'danger');
+      } else {
+        setOut('out-5',
+          `HTTP 500 Internal Server Error (SAFE GENERIC RESPONSE)
+{
+  "error": "An unexpected error occurred. Please contact support.",
+  "referenceId": "ERR-94A2-7B10"
+}
+(Full stack trace logged privately on server; DB URI loaded from .env)`,
+          'safe');
+      }
+    }
+
+    function runFlaw6(overrideOrigin, overrideAuth) {
+      const origin = overrideOrigin || document.getElementById('f6-origin').value;
+      const auth = overrideAuth || document.getElementById('f6-auth').value;
+      if (!isSecure) {
+        const isAttack = origin !== 'https://portal.healthtechglobal.com' || !auth.startsWith('Bearer ');
+        setOut('out-6',
+          `HTTP 201 Created (UNAUTHORIZED ORDER ACCEPTED!)
+Access-Control-Allow-Origin: *
+Origin: ${origin}
+Auth: ${auth}
+Order #RX-9981 dispatched to external pharmacy!`,
+          isAttack ? 'danger' : 'safe');
+      } else {
+        if (origin !== 'https://portal.healthtechglobal.com') {
+          setOut('out-6', `CORS Error (BLOCKED BY BROWSER & SERVER)
+Origin "${origin}" is not in ALLOWED_ORIGINS.`, 'safe');
+        } else if (!auth.startsWith('Bearer ')) {
+          setOut('out-6', `HTTP 401 Unauthorized (BLOCKED BY JWT MIDDLEWARE)
+{
+  "error": "Missing or invalid Bearer token."
+}`, 'safe');
+        } else {
+          setOut('out-6', `HTTP 201 Created (VERIFIED ORDER)
+Origin verified & Doctor JWT authenticated. Order #RX-9982 created.`, 'safe');
+        }
+      }
+    }
+
+    renderCode();
+  </script>
+</body>
+</html>
